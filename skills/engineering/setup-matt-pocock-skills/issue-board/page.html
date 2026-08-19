@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Local Markdown issue board</title>
+  <style>
+    :root {
+      --bg: #22201c;
+      --surface: #302d27;
+      --surface-raised: #3a362f;
+      --ink: #17140f;
+      --fg: #f2eadb;
+      --muted: #b8ad9b;
+      --line: #6b6254;
+      --accent: #d2b487;
+      --blocked: #c97664;
+      --open: #e0bd71;
+      --active: #83a6bb;
+      --done: #93ab83;
+      --ui: ui-sans-serif, system-ui, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--ui); }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 58px;
+      padding: 10px 18px;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      border-bottom: 2px solid var(--ink);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      background: var(--accent);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+      color: var(--ink);
+      font: 800 11px var(--mono);
+    }
+    h1 { overflow: hidden; margin: 0; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+    .live { color: var(--muted); font: 11px var(--mono); white-space: nowrap; }
+
+    nav { display: flex; gap: 4px; padding: 12px 18px 0; overflow-x: auto; }
+    .track {
+      min-height: 38px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 0;
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .track[aria-selected="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
+
+    main { padding: 14px 18px 24px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(235px, 1fr));
+      gap: 12px;
+      min-width: 1000px;
+    }
+    .scroll { overflow-x: auto; padding-bottom: 8px; }
+    .column {
+      min-height: 260px;
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, .26);
+    }
+    .column-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 11px;
+      border-bottom: 2px solid var(--ink);
+      font: 700 11px var(--mono);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .column[data-column="blocked"] .column-head { background: var(--blocked); color: var(--ink); }
+    .column[data-column="open"] .column-head { background: var(--open); color: var(--ink); }
+    .column[data-column="in-progress"] .column-head { background: var(--active); color: var(--ink); }
+    .column[data-column="done"] .column-head { background: var(--done); color: var(--ink); }
+    .cards { display: grid; gap: 9px; padding: 9px; }
+    .card { padding: 11px; background: var(--surface-raised); border: 1px solid var(--line); }
+    .card h2 { margin: 0 0 7px; font-size: 14px; line-height: 1.3; }
+    .meta { display: flex; flex-wrap: wrap; gap: 5px 9px; color: var(--muted); font: 10px var(--mono); }
+    .what { margin: 8px 0 0; color: color-mix(in srgb, var(--fg) 86%, transparent); }
+    .empty { padding: 20px 12px; color: var(--muted); text-align: center; }
+    .error { padding: 18px; border: 2px solid var(--blocked); background: var(--surface); }
+    footer { padding: 0 18px 18px; color: var(--muted); font: 10px var(--mono); }
+
+    @media (max-width: 700px) {
+      header { align-items: flex-start; padding-inline: 12px; }
+      nav, main, footer { padding-inline: 12px; }
+      .board { min-width: 920px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">ISS</div>
+      <h1 id="project">Local Markdown issue board</h1>
+    </div>
+    <div class="live" id="live">Connecting…</div>
+  </header>
+  <nav id="tracks" aria-label="Issue tracks"></nav>
+  <main>
+    <div class="scroll">
+      <div class="board" id="board" aria-live="polite">
+        <section class="column" data-column="blocked"><div class="column-head">Blocked <span>0</span></div></section>
+        <section class="column" data-column="open"><div class="column-head">Open <span>0</span></div></section>
+        <section class="column" data-column="in-progress"><div class="column-head">In progress <span>0</span></div></section>
+        <section class="column" data-column="done"><div class="column-head">Done <span>0</span></div></section>
+      </div>
+    </div>
+  </main>
+  <footer>Markdown source of truth · refreshes every 3 seconds</footer>
+
+  <script>
+    const state = { board: null, trackId: null };
+    const project = document.querySelector("#project");
+    const live = document.querySelector("#live");
+    const tracks = document.querySelector("#tracks");
+    const board = document.querySelector("#board");
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = String(text);
+      return node;
+    }
+
+    function renderTracks() {
+      tracks.replaceChildren();
+      const all = element("button", "track", "All tracks");
+      all.type = "button";
+      all.setAttribute("aria-selected", String(state.trackId === null));
+      all.addEventListener("click", () => { state.trackId = null; render(); });
+      tracks.append(all);
+      for (const track of state.board.tracks) {
+        const button = element("button", "track", `${track.title} · ${track.issues.length}`);
+        button.type = "button";
+        button.setAttribute("aria-selected", String(state.trackId === track.id));
+        button.addEventListener("click", () => { state.trackId = track.id; render(); });
+        tracks.append(button);
+      }
+    }
+
+    function cardFor(issue) {
+      const card = element("article", "card");
+      card.append(element("h2", "", issue.title));
+      const meta = element("div", "meta");
+      meta.append(element("span", "", issue.status));
+      if (issue.checkTotal) meta.append(element("span", "", `${issue.doneCount}/${issue.checkTotal} checks`));
+      if (issue.blockedBy) meta.append(element("span", "", `Blocked by ${issue.blockedBy}`));
+      card.append(meta);
+      if (issue.what) card.append(element("p", "what", issue.what));
+      return card;
+    }
+
+    function render() {
+      renderTracks();
+      const selected = state.trackId
+        ? state.board.tracks.filter((track) => track.id === state.trackId)
+        : state.board.tracks;
+      const issues = selected.flatMap((track) => track.issues);
+      board.replaceChildren();
+      for (const column of state.board.columns) {
+        const section = element("section", "column");
+        section.dataset.column = column.id;
+        const matching = issues.filter((issue) => issue.column === column.id);
+        const head = element("div", "column-head");
+        head.append(element("span", "", column.title), element("span", "", matching.length));
+        const cards = element("div", "cards");
+        if (matching.length) matching.forEach((issue) => cards.append(cardFor(issue)));
+        else cards.append(element("div", "empty", "No tickets"));
+        section.append(head, cards);
+        board.append(section);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("/api/board", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        state.board = await response.json();
+        if (state.trackId && !state.board.tracks.some((track) => track.id === state.trackId)) state.trackId = null;
+        project.textContent = `${state.board.projectName} · Issues`;
+        document.title = `${state.board.projectName} · Issues`;
+        live.textContent = `Live · ${new Date(state.board.generatedAt).toLocaleTimeString()}`;
+        render();
+      } catch (error) {
+        live.textContent = "Disconnected";
+        board.replaceChildren(element("div", "error", `Could not load the board: ${error.message}`));
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

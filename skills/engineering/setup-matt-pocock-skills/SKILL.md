@@ -1,6 +1,6 @@
 ---
 name: setup-matt-pocock-skills
-description: "Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, and domain doc layout. Run once before first use of the other engineering skills."
+description: "Use when configuring a repository before its first engineering-skill workflow or when changing its tracker, local Markdown issue board, triage vocabulary, or domain-doc layout."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,8 @@ disable-model-invocation: true
 
 Scaffold the per-repo configuration that the engineering skills assume:
 
-- **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
+- **Issue tracker**: where issues live (Local Markdown by default unless the user explicitly says otherwise)
+- **Issue board**: a live, read-only view of Local Markdown with dependency-frontier reconciliation
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Domain docs**: where `CONTEXT.md` and ADRs live, and the consumer rules for reading them
 
@@ -26,6 +27,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `docs/adr/` and any `src/*/docs/adr/` directories
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
+- `scripts/issue-board/`, package scripts named `issues:*`, and user services named `*-issue-board.service`
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
 - Monorepo signals: a `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or a populated `packages/*` with its own `src/`. These are present only in a genuinely large multi-package repo; their absence means single-context, which is almost every repo.
 
@@ -39,7 +41,9 @@ Lead each section with the recommended answer so the user can accept it in a wor
 
 > Explainer: The "issue tracker" is where issues live for this repo. Skills like `to-tickets`, `triage`, and `to-spec` read from and write to it. They need to know whether to call `gh issue create`, write a markdown file under `.scratch/`, or follow some other workflow you describe. Pick the place you actually track work for this repo.
 
-Default posture: these skills were designed for GitHub. If a `git remote` points at GitHub, propose that. If a `git remote` points at GitLab (`gitlab.com` or a self-hosted host), propose GitLab. Otherwise (or if the user prefers), offer:
+Default tracker: **Local Markdown**. Select it without asking unless the user explicitly requests another tracker or prior `docs/agents/issue-tracker.md` configuration should be preserved. A GitHub or GitLab remote does not override this default.
+
+When the user asks for alternatives, offer:
 
 - **GitHub**: issues live in the repo's GitHub Issues (uses the `gh` CLI)
 - **GitLab**: issues live in the repo's GitLab Issues (uses the [`glab`](https://gitlab.com/gitlab-org/cli) CLI)
@@ -47,6 +51,12 @@ Default posture: these skills were designed for GitHub. If a `git remote` points
 - **Other** (Jira, Linear, etc.): ask the user to describe the workflow in one paragraph; the skill will record it as freeform prose
 
 Record the choice in `docs/agents/issue-tracker.md`. The GitHub and GitLab templates carry a "PRs as a request surface" flag, defaulted **off**. Leave it off and don't raise it: a user who wants external PRs in the triage queue can flip the flag in the file later.
+
+When Local Markdown is selected, the live issue board is part of the tracker, not an optional follow-up. Its fixed column order is:
+
+`Blocked` → `Open` → `In progress` → `Done`
+
+There is no `Other` column. Unknown, deferred, held, cancelled, and `wontfix` statuses belong in `Blocked`. `in-review` remains in `In progress` until the ticket is genuinely done.
 
 **Section B: Triage label vocabulary.** Skip this section entirely if the `triage` skill isn't installed (exploration told you), since an uninstalled skill needs no labels.
 
@@ -66,6 +76,7 @@ Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
+- For Local Markdown: the board name, unused port, main-checkout path, service name, review URL, and package-script changes
 
 Let them edit before writing.
 
@@ -109,8 +120,29 @@ Then write the docs files using the seed templates in this skill folder as a sta
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
 
+For Local Markdown, also copy the tested files from [`issue-board/`](./issue-board/) into `scripts/issue-board/`, preserving their tests. Adapt only project name, visual tokens, and favicon to the repository's established design system; preserve the parser, status mapping, API routes, three-second refresh, column names, and column order.
+
+Add or merge these package scripts (create a minimal private `package.json` if the repo has none):
+
+```json
+{
+  "issues:board": "node scripts/issue-board/server.mjs --host 0.0.0.0 --port <unused-port>",
+  "issues:test": "node --test scripts/issue-board/*.test.mjs",
+  "issues:reconcile": "node scripts/issue-board/reconcile.mjs",
+  "issues:reconcile:apply": "node scripts/issue-board/reconcile.mjs --apply"
+}
+```
+
+Run `npm run issues:test`, then launch and verify `/health`, `/api/board`, and `/`. On Linux with user-level systemd, install and enable a persistent `<repo-slug>-issue-board.service` rooted at the main checkout. On a remote host, bind `0.0.0.0` and report its Tailscale/MagicDNS URL; never give the human a loopback-only review link. If user-level systemd is unavailable, document the one-shot `npm run issues:board` command instead.
+
+Document frontier maintenance in both `AGENTS.md`/`CLAUDE.md` and `docs/agents/issue-tracker.md`: whenever a ticket starts, finishes, or blocks, update its status/checklist/comments and run `issues:reconcile` followed by `issues:reconcile:apply`. Human-tandem tickets never auto-promote.
+
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
 ### 5. Done
 
 Tell the user the setup is complete and which engineering skills will now read from these files. Mention they can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
+
+## Maintained fork
+
+This customized skill is carried on the maintained fork `MayberryDT/mattpocock-skills`, branch `halla-customizations`, so normal skill updates retain the Local Markdown board default. Merge `mattpocock/skills/main` into that branch before updating the installed skill. Surface merge conflicts; never resolve them by dropping the local board policy or its tests.
