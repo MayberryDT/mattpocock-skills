@@ -75,8 +75,10 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 4. **Grill (if needed).** If the request needs fleshing out, call the Skill tool twice, for "grilling" and "domain-modeling", and grill it into shape a round of questions at a time, sharpening domain terms and updating `CONTEXT.md`/ADRs inline as decisions land.
 
-5. **Apply the outcome:**
-   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)).
+5. **Run the reference gate.** Before any issue becomes `ready-for-agent`, call the Skill tool with `implementation-reference-pass`. Enhancements and externally coupled behavior receive the full pass. A wholly internal request still gets an artifact that records `Not required` with a concrete reason. Link the artifact from the brief and populate `Reference mapping key`, `Reference profile`, `Use directly`, `Behavior reference`, `Platform contract`, and `Prove explicitly`. The key selects the artifact row; the profile, exact canonical public source set, and proof must match it. Required work uses `user-facing` or `integration-or-mechanism` and a mature public open-source behavior repository. `internal-only` and behavior absence are valid only under a `Not required` artifact. The brief is self-contained: every actionable field directly links its public official source and states version, behavior, ownership, and do-not-copy boundaries. Internal precedent, product pages, and standards may supplement but cannot replace the repository, and its source identity cannot be reused as the platform contract. Before changing state, save or fetch the finished brief as a Markdown file in a temporary directory and run `python3 <implementation-reference-pass-skill-dir>/scripts/validate_reference_artifact.py <artifact> --tickets <temporary-directory>`. If it links a remote artifact URL, pass `--artifact-reference <exact-artifact-url>`. A failing command leaves the issue non-ready.
+
+6. **Apply the outcome:**
+   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)). On Local Markdown, normalize the issue file to the configured board contract so its expanded card contains the brief as What to build, outline, required implementation references, criteria, verification, boundaries, notes, dependencies, and dated comments.
    - `ready-for-human`: same structure as an agent brief, but note why it can't be delegated (judgment calls, external access, design decisions, manual testing).
    - `needs-info`: post triage notes (template below).
    - For `wontfix`, close the issue, with the comment depending on *why*:
@@ -87,7 +89,7 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 ## Quick state override
 
-If the maintainer says "move #42 to ready-for-agent", trust them and apply the role directly. Confirm what you're about to do (role changes, comment, close), then act. Skip grilling. If moving to `ready-for-agent` without a grilling session, ask whether they want to write an agent brief.
+If the maintainer says "move #42 to ready-for-agent", trust the state decision. Confirm what you're about to do, then act. Skip grilling, but do not skip the reference gate, brief, or deterministic validation from step 5: reuse a complete artifact or call the Skill tool with `implementation-reference-pass`, include the Reference mapping key, Reference profile, and all four reference fields, run the validator, and only then apply `ready-for-agent`.
 
 ## Needs-info template
 

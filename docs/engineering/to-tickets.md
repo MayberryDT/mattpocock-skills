@@ -2,7 +2,7 @@
 
 `to-tickets` takes a plan, a [spec](https://www.aihero.dev/ai-coding-dictionary/spec), or the conversation you are in, and breaks it into a set of **[tickets](https://www.aihero.dev/ai-coding-dictionary/ticket)** on your issue tracker. Each ticket declares its **blocking edges**: the other tickets that have to finish before it can start.
 
-Every ticket is a **tracer bullet**: a narrow but complete path through every layer of the change (schema, API, UI, tests) that can be demoed on its own the moment it lands. That is the constraint that makes it behave differently from the obvious way to split work, which is to cut one layer at a time and integrate at the end. It also sizes each ticket to fit in a single fresh [context window](https://www.aihero.dev/ai-coding-dictionary/context-window), because the thing that will pick the ticket up is a [session](https://www.aihero.dev/ai-coding-dictionary/session) that has never seen your spec.
+Every ticket is a **tracer bullet**: a narrow but complete path through every layer of the change (schema, API, UI, tests) that can be demoed on its own the moment it lands. Each also carries direct links to the relevant dependencies, mature behavior precedents, and platform contracts, plus their boundaries and proof. That makes the expanded ticket self-contained for a fresh [context window](https://www.aihero.dev/ai-coding-dictionary/context-window).
 
 ## When to reach for it
 
@@ -16,11 +16,28 @@ You invoke this by typing `/to-tickets`. The [agent](https://www.aihero.dev/ai-c
 | Nothing is decided yet | [grill-with-docs](https://aihero.dev/skills-grill-with-docs), then [to-spec](https://aihero.dev/skills-to-spec) |
 | A [wayfinder](https://aihero.dev/skills-wayfinder) map has cleared | [to-spec](https://aihero.dev/skills-to-spec) first, to collapse the map, then `/to-tickets` |
 
-Tickets that `to-tickets` produced are agent-ready by construction. Don't run [triage](https://aihero.dev/skills-triage) over them. Triage is for work that arrived from someone else.
+Tickets that `to-tickets` produced become agent-ready after their reference contract validates. Don't run [triage](https://aihero.dev/skills-triage) over them. Triage is for work that arrived from someone else.
 
 ## Prerequisites
 
 `to-tickets` publishes into a tracker, so [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills) must have configured one for this repo, along with the triage-label vocabulary. Either kind works: a real tracker like GitHub or Linear, or local markdown files under `.scratch/`, which is supported out of the box.
+
+It also needs a reference artifact from [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass). If a spec does not link one, the skill runs the pass before it drafts tickets. A wholly internal change still gets a recorded `Not required` decision rather than an unexplained blank.
+
+## Reference fields travel with the slice
+
+Every implementation ticket links the source artifact, names its exact Reference mapping key, then contains a Reference profile and four labelled fields under `Required implementation references`:
+
+- **Use directly**: linked package, component, module, or protocol, selected version, and ownership boundary
+- **Reference mapping key**: exact first-column value selecting the artifact row
+- **Reference profile**: `user-facing`, `integration-or-mechanism`, or `internal-only`, matching the selected artifact row
+- **Behavior reference**: linked mature public open-source repository, exact observable flow, and do-not-copy boundary
+- **Platform contract**: linked authoritative API, element, standard, or accessibility pattern and its required behavior
+- **Prove explicitly**: evidence that verifies fidelity
+
+`Not applicable` is valid only with a reason. Behavior absence and `internal-only` are valid only under a `Not required` artifact; Required rows use `user-facing` or `integration-or-mechanism` and a public source repository. The ticket receives only the rows it owns, but keeps their exact sources, boundaries, and mapped proof. The full selection history and rejected candidates stay in the linked artifact. Internal precedent, product pages, and standards may supplement a behavior reference but cannot replace the public source repository. Behavior and platform fields cannot reuse the same canonical source identity.
+
+Publication is two-phase. Local tickets begin at `blocked (reference-validation)`; remote tickets are created without `ready-for-agent`. The deterministic validator uses each ticket's Reference mapping key to require the same profile and mapped public sources, then opens only the current frontier. Remote bodies are exported to temporary Markdown files so they receive the same validator as local tickets; URL artifacts must match the exact expected URL. Dependency-gated remote tickets remain non-ready until their blockers finish. A failed batch stays non-ready until corrected and revalidated.
 
 ## Tracer bullets, not layers
 
@@ -28,7 +45,7 @@ A **horizontal** slice ships one layer of the change. Nothing works until every 
 
 This is the rule people break most often, and the consequences are well documented. One team ran a 26-ticket stack sliced by layer (corpus, producer, aggregator, selector) and got roughly twenty agent runs per closed ticket, about three quarters of them rework. Their own post-mortem traced every failure class back to the horizontal slicing rather than to the implementations.
 
-Two things happen before anything is published. `to-tickets` looks for prefactoring (the principle "make the change easy, then make the easy change") and orders that work first. Then it presents the breakdown as a numbered list and quizzes you on it: is the granularity right, are the blocking edges real, should anything merge or split. Nothing reaches the tracker until you approve, and that quiz is the place to push back.
+Two things happen before anything is published. `to-tickets` looks for prefactoring and orders that work first. Then it presents the breakdown and quizzes you on granularity, blocking edges, each slice's reference mapping, and its proof obligations. Nothing reaches the tracker until you approve. Approved tickets are first published in a validation-pending state; only a batch whose artifact and ticket mappings pass validation receives `ready-for-agent`.
 
 ## Blocking edges
 
@@ -86,6 +103,9 @@ The skill stops at the artifact, and there is no auto-dispatch mode. Dispatch is
 - The ticket at the top has no blockers and can be started immediately.
 - Nothing in a ticket body is a file path or a line number, except a snippet a prototype produced.
 - Each ticket reads like something a fresh session could finish without you in the room.
+- Every ticket has an exact Reference mapping key, matching Reference profile, and all four reference fields; every actionable field links its mapped public primary source, and every legal absence explains why it does not apply.
+- Every user-facing ticket names a mature public open-source behavior repository rather than reusing a product page, standard, or internal note in that slot.
+- Every ticket links the source artifact, and `Prove explicitly` is never `None`.
 - Prefactoring, where it found any, is at the front of the order rather than mixed into feature tickets.
 
 ## Where it fits
@@ -93,7 +113,7 @@ The skill stops at the artifact, and there is no auto-dispatch mode. Dispatch is
 `to-tickets` is a step in the main build chain:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → implementation-reference-pass → to-spec → to-tickets → implement → code-review
 ```
 
 Upstream is [to-spec](https://aihero.dev/skills-to-spec), which hands it a settled spec to slice against; keep both in one unbroken context window. Downstream is [implement](https://aihero.dev/skills-implement), which builds one ticket per fresh session, driving [tdd](https://aihero.dev/skills-tdd) for the tests and closing with [code-review](https://aihero.dev/skills-code-review). When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.

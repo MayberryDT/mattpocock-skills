@@ -1,12 +1,12 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the originating issue/spec and its binding implementation references?). Runs both reviews in parallel subagents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
-- **Spec**: does the code faithfully implement the originating issue / spec?
+- **Spec**: does the code faithfully implement the originating issue/spec and its binding implementation references?
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
 
@@ -24,12 +24,15 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 ### 2. Identify the spec source
 
-Look for the originating spec, in this order:
+Look for the originating contract, in this order:
 
 1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in `docs/agents/issue-tracker.md`.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+4. An implementation-reference artifact and agreed conversation plan passed by a direct `implement` run.
+5. If nothing is found, ask the user where the spec or reference contract is. If neither exists, the **Spec** subagent will skip and report "no spec or reference contract available".
+
+When a spec exists, follow its `Implementation References` link and read the artifact. Also read the originating ticket's `Required implementation references` section and its recorded verification evidence when the commit or user identifies a ticket. Treat a missing or invalid Reference mapping key, a missing or mismatched Reference profile, unlinked actionable fields, artifact-only source discovery, a `user-facing` behavior reference without a mature public open-source repository, or one source reused as both behavior and platform evidence as missing reference evidence. For direct work with no spec, run the Spec axis against the reference artifact and agreed plan. Treat a legacy spec with no reference artifact as missing reference evidence, not permission to invent what it would have said.
 
 ### 3. Identify the standards sources
 
@@ -66,10 +69,12 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 **Spec sub-agent prompt** should include:
 
 - The diff command and commit list.
-- The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The path or fetched contents of the spec, or the reference artifact and agreed plan for direct work.
+- The linked implementation-reference artifact and the ticket's `Required implementation references` section, when present.
+- Recorded verification evidence for `Prove explicitly`, when present.
+- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong; (d) direct dependencies, ownership boundaries, behavior precedents, platform contracts, or proof obligations the diff violates or silently substitutes; (e) a missing or mismatched Reference profile, ticket fields that hide sources in the artifact or lack direct links, user-facing behavior without a mature public open-source repository, or one source reused as behavior and platform evidence. Quote the spec, ticket, or reference line for each finding. Under 500 words."
 
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
+Skip the Spec subagent only when both a spec and a direct-work reference contract are missing; note that in the final report.
 
 ### 5. Aggregate
 

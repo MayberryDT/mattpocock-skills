@@ -36,6 +36,10 @@ The agent needs to know when it's done. Every agent brief must have concrete, te
 
 State what is out of scope. This prevents the agent from gold-plating or making assumptions about adjacent features.
 
+### Binding implementation references
+
+Every brief that reaches `ready-for-agent` links an implementation-reference artifact and distills its relevant rows into a self-contained, source-linked brief. Enhancements and externally coupled behavior receive the full reference pass. Wholly internal work records `Not required` with a concrete reason instead of bypassing the gate. Every brief declares the same `user-facing`, `integration-or-mechanism`, or `internal-only` Reference profile as its mapping row. A direct dependency links its public official source, selected version, and ownership boundary. A `user-facing` behavior precedent links a mature public open-source repository, names the exact observable flow, and states what not to copy. Internal precedent, product pages, and standards are supplemental categories, not replacements. Behavior and platform fields never reuse the same source. Every absence needs a concrete reason, and proof is never deferred.
+
 ## Template
 
 ```markdown
@@ -56,6 +60,15 @@ Be specific about edge cases and error conditions.
 - `TypeName`: what needs to change and why
 - `functionName()` return type: what it currently returns vs what it should return
 - Config shape: any new configuration options needed
+
+## Required implementation references
+- **Reference artifact:** [Feature implementation references](.research/<feature>-implementation-references.md)
+- **Reference mapping key:** Exact Ticket mapping first-column value, or `Not applicable because ...` only when artifact Status is Not required
+- **Reference profile:** `user-facing` | `integration-or-mechanism` | `internal-only`
+- **Use directly:** [Exact dependency and selected version](official-source-URL), plus its ownership boundary, or `Not applicable because ...`
+- **Behavior reference:** [Mature public open-source project](source-repository-URL), plus the exact observable flow and explicit do-not-copy boundary; `Not applicable because ...` is allowed only for `internal-only` work under a `Not required` artifact
+- **Platform contract:** [Exact API, native element, standard, or pattern](authoritative-source-URL), plus the required behavior, or `Not applicable because ...`
+- **Prove explicitly:** evidence that proves fidelity
 
 **Acceptance criteria:**
 - [ ] Specific, testable criterion 1
@@ -91,6 +104,15 @@ and append "..." to indicate truncation.
   but the validation/processing logic that populates it needs to respect
   word boundaries
 - Any function that reads SKILL.md frontmatter and extracts the description
+
+## Required implementation references
+- **Reference artifact:** [Skill description implementation references](.research/skill-description-implementation-references.md)
+- **Reference mapping key:** Skill description truncation
+- **Reference profile:** integration-or-mechanism
+- **Use directly:** Not applicable because the fix stays inside the existing parser.
+- **Behavior reference:** [GitHub CLI](https://github.com/cli/cli) keeps generated help text readable instead of treating output as an arbitrary byte slice; preserve word boundaries and do not copy its phrasing or command structure.
+- **Platform contract:** Not applicable because this ticket changes no browser, operating-system, protocol, or accessibility contract.
+- **Prove explicitly:** Focused tests cover below-limit, boundary, and over-limit descriptions.
 
 **Acceptance criteria:**
 - [ ] Descriptions under 1024 chars are unchanged
@@ -131,6 +153,15 @@ checked for matches.
 - The triage workflow should read all `.out-of-scope/*.md` files early
   and match incoming issues against them by concept similarity
 
+## Required implementation references
+- **Reference artifact:** [Out-of-scope implementation references](.research/out-of-scope-implementation-references.md)
+- **Reference mapping key:** Not applicable because the artifact Status is Not required.
+- **Reference profile:** internal-only
+- **Use directly:** Not applicable because the feature uses the existing Markdown tracker.
+- **Behavior reference:** Not applicable because this internal workflow has no user-facing or externally observable product behavior.
+- **Platform contract:** [CommonMark links](https://spec.commonmark.org/current/#links) define portable tracker links; the repository owns the file contract.
+- **Prove explicitly:** Workflow tests cover create, append, and resurfacing paths.
+
 **Acceptance criteria:**
 - [ ] Closing a feature as wontfix creates/updates a file in `.out-of-scope/`
 - [ ] The file includes the decision, reasoning, and link to the closed issue
@@ -170,6 +201,15 @@ is untouched when the flag is absent.
 - The command's error path should emit `{ "error": string }` under `--json`
   instead of the plain-text error
 - Reuse the existing serializer the PR already added; don't introduce a second
+
+## Required implementation references
+- **Reference artifact:** [Triage JSON implementation references](.research/triage-json-implementation-references.md)
+- **Reference mapping key:** Triage JSON output
+- **Reference profile:** user-facing
+- **Use directly:** Not applicable because the PR reuses the repository's existing serializer.
+- **Behavior reference:** [GitHub CLI](https://github.com/cli/cli) demonstrates explicit machine-readable output selection; preserve this project's envelope and do not copy GitHub-specific fields.
+- **Platform contract:** [POSIX utility conventions](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html) govern machine-readable stdout and exit status behavior.
+- **Prove explicitly:** CLI tests parse success and error stdout as JSON and assert exit codes.
 
 **Acceptance criteria:**
 - [ ] `triage list --json` emits valid JSON for both success and error cases

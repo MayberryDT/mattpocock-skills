@@ -1,0 +1,3 @@
+interface:
+  display_name: "Implementation Reference Pass"
+  short_description: "Bind proven implementation references before building"

@@ -25,7 +25,7 @@ export function parseIssue(text) {
     "Untitled";
   let status = "";
   let blockedBy = "";
-  let what = "";
+  let inlineWhat = "";
 
   for (const line of lines.slice(0, 50)) {
     const statusMatch = line.match(/^\*\*Status:\*\*\s*(.+)\s*$/i);
@@ -33,32 +33,65 @@ export function parseIssue(text) {
     const blockedMatch = line.match(/^\*\*Blocked by:\*\*\s*(.+)\s*$/i);
     if (blockedMatch) blockedBy = blockedMatch[1].trim();
     const whatMatch = line.match(/^\*\*What to build:\*\*\s*(.+)\s*$/i);
-    if (whatMatch) what = whatMatch[1].trim();
+    if (whatMatch) inlineWhat = whatMatch[1].trim();
+  }
+
+  function section(name) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const start = lines.findIndex((line) =>
+      new RegExp(`^##\\s+${escaped}\\s*$`, "i").test(line),
+    );
+    if (start < 0) return [];
+    const body = [];
+    for (const line of lines.slice(start + 1)) {
+      if (/^##\s+/.test(line)) break;
+      body.push(line);
+    }
+    while (!body[0]?.trim()) body.shift();
+    while (!body.at(-1)?.trim()) body.pop();
+    return body;
+  }
+
+  function prose(name) {
+    return section(name)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  function list(name) {
+    return section(name)
+      .map((line) =>
+        line
+          .trim()
+          .replace(/^[-*]\s+/, "")
+          .replace(/^\d+[.)]\s+/, ""),
+      )
+      .filter((line) => line && !/^\[[ xX]\]/.test(line));
   }
 
   const checks = [...text.matchAll(/^- \[([ xX])\]\s+(.+)$/gm)].map((match) => ({
     done: match[1].toLowerCase() === "x",
     text: match[2].trim(),
   }));
-  const comments = [];
-  const commentsIndex = lines.findIndex((line) => /^##\s+Comments\s*$/i.test(line));
-  if (commentsIndex >= 0) {
-    for (const line of lines.slice(commentsIndex + 1)) {
-      if (/^##\s+/.test(line)) break;
-      const match = line.match(/^-\s+(.+)$/);
-      if (match) comments.push(match[1].trim());
-    }
-  }
+  const comments = section("Comments")
+    .map((line) => line.match(/^[-*]\s+(.+)$/)?.[1]?.trim())
+    .filter(Boolean);
 
   return {
     title,
     status: status || "needs-triage",
     blockedBy: /^(none|n\/a|—|-)$/i.test(blockedBy) ? "" : blockedBy,
-    what,
+    what: inlineWhat || prose("What to build"),
+    outline: list("Implementation outline"),
+    implementationReferences: list("Required implementation references"),
+    verification: list("Verification plan"),
+    scope: list("Scope boundaries"),
+    agentNotes: list("Agent notes"),
     checks,
     doneCount: checks.filter((check) => check.done).length,
     checkTotal: checks.length,
-    comments: comments.slice(-4),
+    comments: comments.slice(-6),
   };
 }
 

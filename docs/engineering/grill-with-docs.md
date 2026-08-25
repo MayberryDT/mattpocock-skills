@@ -26,6 +26,8 @@ The skill writes into your repo, so you need to be somewhere it is safe to write
 
 It also needs two other skills present, because its own `SKILL.md` is one line that delegates to them: [grilling](https://aihero.dev/skills-grilling) supplies the interview, [domain-modeling](https://aihero.dev/skills-domain-modeling) supplies the writing. Installing `grill-with-docs` alone gets you a skill that does not work.
 
+During the interview it also keeps a short list of unresolved implementation-reference concerns and cited research artifacts. It does not ask you to supply package names or platform facts. [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass) resolves and binds that list before the spec is published.
+
 ## The paper trail
 
 Three things come out of a session, and they are not equal.
@@ -76,7 +78,7 @@ Nobody is happy with the name. There is an open suggestion to rename it `grill-d
 `grill-with-docs` is the head of the main build chain:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → implementation-reference-pass → to-spec → to-tickets → implement → code-review
 ```
 
-It comes before anything is written down as a spec: it produces the shared understanding and settled vocabulary that [to-spec](https://aihero.dev/skills-to-spec) then synthesises without interviewing you again. Its close neighbours are [grill-me](https://aihero.dev/skills-grill-me), the same interview with no repo and no files, and [domain-modeling](https://aihero.dev/skills-domain-modeling), the glossary-and-ADR discipline it drives; both sit on the [grilling](https://aihero.dev/skills-grilling) primitive. Upstream of it, [wayfinder](https://aihero.dev/skills-wayfinder) charts efforts too large for one session and can hand parts of the map back down to it. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+It produces the shared understanding and settled vocabulary that [to-spec](https://aihero.dev/skills-to-spec) later synthesises without interviewing you again. Between them, [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass) turns unresolved external mechanics into a cited contract. Its other close neighbours are [grill-me](https://aihero.dev/skills-grill-me), the same interview with no repo and no files, and [domain-modeling](https://aihero.dev/skills-domain-modeling), the glossary-and-ADR discipline it drives. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.

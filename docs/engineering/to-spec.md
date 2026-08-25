@@ -1,8 +1,8 @@
 ## What it does
 
-`to-spec` turns the conversation you have just had into a **[spec](https://www.aihero.dev/ai-coding-dictionary/spec)**, and publishes it to your issue tracker as a single issue.
+`to-spec` turns the conversation you have just had into a **[spec](https://www.aihero.dev/ai-coding-dictionary/spec)**, runs the implementation-reference gate, and publishes the result to your issue tracker as a single issue.
 
-It does not interview you. By the time you reach for it the deciding is already done, so it synthesises what is known (from the thread, from the codebase, from your `CONTEXT.md` and ADRs) rather than opening a fresh round of questions. The spec is a record of decisions already made, not a place where new ones get made.
+It does not reopen the broad product interview. By the time you reach for it, the deciding is mostly done, so it synthesises the thread, codebase, `CONTEXT.md`, and ADRs. It pauses only to confirm test seams or when reference research exposes a materially different user-visible choice nobody settled.
 
 ## When to reach for it
 
@@ -25,13 +25,13 @@ Reach for it when the build is too big for one agent [session](https://www.aiher
 
 The spec exists because context windows end. Everything you settled while [grilling](https://www.aihero.dev/ai-coding-dictionary/grilling) (the shape of the solution, the choices you argued through, what you deliberately refused) is in one conversation that is about to be cleared. The spec is what survives that.
 
-So it does not validate anything, and it does not decide anything. It captures what was decided, in your project's own vocabulary, so that a fresh session can pick the work up without you re-explaining it. Anything the spec asserts that you never actually said is a defect.
+It does not reopen settled product decisions. It validates one implementation precondition: externally solved mechanics must have a current, source-linked reference contract. [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass) preserves locked choices while researching missing libraries, mature public open-source behavior precedents, and platform rules. Each future slice receives a Reference profile. User-facing surfaces cannot substitute internal precedent, a product page, or a standard for the public source repository, and behavior and platform evidence must remain distinct. If research exposes a materially different user-visible outcome nobody chose, the flow pauses for that decision before synthesis.
 
 ## Seams before prose
 
 Before it writes a word, `to-spec` sketches the **seams** the feature will be tested at, and checks them with you. It prefers seams that already exist to new ones, and takes the highest seam it can: the ideal number across a change is one.
 
-Those agreed seams then travel. [tdd](https://aihero.dev/skills-tdd) works only at pre-agreed seams, and [code-review](https://aihero.dev/skills-code-review) reviews the diff against the spec, so a seam nobody agreed to shows up as a review finding. The binding is indirect: it runs through this document, which is exactly why the seam conversation is worth taking seriously here rather than deferring it to implementation.
+Those agreed seams then travel. [tdd](https://aihero.dev/skills-tdd) works only at pre-agreed seams, and [code-review](https://aihero.dev/skills-code-review) reviews the diff against the spec and its linked references, so a seam or proof obligation nobody met shows up as a review finding. The binding runs through this document, which is why the seam conversation and reference gate happen here rather than during implementation.
 
 ## Common questions
 
@@ -65,6 +65,7 @@ Very large specs can outgrow what a tracker issue will serve back cleanly, and t
 ## It's working if
 
 - It starts writing rather than asking you a fresh round of questions.
+- It writes or refreshes one `.research/<feature>-implementation-references.md` artifact before publishing.
 - It puts the seams to you before it writes, and proposes as few as it can get away with.
 - It comes back in your project's nouns, not generic product-management boilerplate.
 - Every decision in it is one you can remember making. Nothing was invented to fill a section.
@@ -75,7 +76,7 @@ Very large specs can outgrow what a tracker issue will serve back cleanly, and t
 `to-spec` is a step in the main build chain, and only on the multi-session branch of it:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → implementation-reference-pass → to-spec → to-tickets → implement → code-review
 ```
 
-Its neighbours upstream are [grill-with-docs](https://aihero.dev/skills-grill-with-docs), which does the deciding this skill only records, and [wayfinder](https://aihero.dev/skills-wayfinder), whose finished map merges onto the chain right here. Downstream, [to-tickets](https://aihero.dev/skills-to-tickets) cuts the spec into tracer-bullet tickets for [implement](https://aihero.dev/skills-implement) to build. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+Its neighbours upstream are [grill-with-docs](https://aihero.dev/skills-grill-with-docs), which does the product deciding, [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass), which binds external mechanics, and [wayfinder](https://aihero.dev/skills-wayfinder), whose finished map merges onto the chain here. Downstream, [to-tickets](https://aihero.dev/skills-to-tickets) cuts the spec and propagates its references into tracer-bullet tickets for [implement](https://aihero.dev/skills-implement) to build. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.

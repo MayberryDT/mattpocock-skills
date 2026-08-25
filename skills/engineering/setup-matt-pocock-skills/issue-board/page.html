@@ -3,150 +3,208 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>Local Markdown issue board</title>
+  <meta name="color-scheme" content="light">
+  <title>Local Markdown Issue Board</title>
   <style>
     :root {
-      --bg: #22201c;
-      --surface: #302d27;
-      --surface-raised: #3a362f;
-      --ink: #17140f;
-      --fg: #f2eadb;
-      --muted: #b8ad9b;
-      --line: #6b6254;
-      --accent: #d2b487;
-      --blocked: #c97664;
-      --open: #e0bd71;
-      --active: #83a6bb;
-      --done: #93ab83;
+      /* Neutral scaffold: adapt these tokens to the project's visual source of truth. */
+      --bg: #e7e5e1;
+      --surface: #f5f3ef;
+      --surface-raised: #ffffff;
+      --surface-selected: #e6e9ef;
+      --ink: #111827;
+      --fg: #1f2937;
+      --muted: #6b7280;
+      --line: #c7cbd1;
+      --line-strong: #8b929c;
+      --accent: #233047;
+      --accent-contrast: #f8fafc;
+      --blocked: #a9302d;
+      --blocked-soft: #f2dcd5;
+      --open: #9b5b2f;
+      --open-soft: #f0dec5;
+      --active: #705638;
+      --active-soft: #e6d1ad;
+      --done: #4e6a43;
+      --done-soft: #dce4d2;
+      --head: ui-serif, Georgia, serif;
       --ui: ui-sans-serif, system-ui, sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      --ease: cubic-bezier(.2, .8, .2, 1);
     }
 
     * { box-sizing: border-box; }
     html, body { min-height: 100%; margin: 0; }
     body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--ui); }
-    button { font: inherit; }
+    button { border: 0; margin: 0; color: inherit; font: inherit; text-align: left; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-    header {
+    .app { min-height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; }
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(220px, auto) 1fr auto;
+      align-items: stretch;
+      gap: 18px;
+      min-height: 62px;
+      padding: 0 18px;
+      color: var(--accent-contrast);
+      background: var(--accent);
+      border-bottom: 1px solid var(--ink);
+      box-shadow: 0 5px 18px rgba(35, 48, 71, .18);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--accent-contrast); border-radius: 50%; color: var(--accent-contrast); font: 700 10px var(--mono); letter-spacing: .04em; }
+    .brand-copy { display: grid; min-width: 0; }
+    .brand-copy strong { overflow: hidden; font: 700 18px/1.05 var(--head); text-overflow: ellipsis; white-space: nowrap; }
+    .brand-copy span { color: color-mix(in srgb, var(--accent-contrast) 68%, transparent); font: 10px var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+
+    .tracks { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+    .track {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      min-height: 58px;
-      padding: 10px 18px;
-      background: color-mix(in srgb, var(--bg) 94%, transparent);
-      border-bottom: 2px solid var(--ink);
-      box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
-      backdrop-filter: blur(8px);
-    }
-
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .mark {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      flex: 0 0 auto;
-      background: var(--accent);
-      border: 2px solid var(--ink);
-      box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
-      color: var(--ink);
-      font: 800 11px var(--mono);
-    }
-    h1 { overflow: hidden; margin: 0; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
-    .live { color: var(--muted); font: 11px var(--mono); white-space: nowrap; }
-
-    nav { display: flex; gap: 4px; padding: 12px 18px 0; overflow-x: auto; }
-    .track {
-      min-height: 38px;
-      padding: 7px 11px;
-      border: 1px solid var(--line);
-      border-bottom: 0;
-      border-radius: 0;
-      background: var(--surface);
-      color: var(--muted);
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 14px;
+      color: color-mix(in srgb, var(--accent-contrast) 62%, transparent);
+      background: transparent;
+      border-bottom: 3px solid transparent;
       cursor: pointer;
+      font-weight: 600;
       white-space: nowrap;
     }
-    .track[aria-selected="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
+    .track:hover { color: var(--accent-contrast); background: rgba(255, 255, 255, .05); }
+    .track[aria-selected="true"] { color: var(--accent-contrast); background: rgba(255, 255, 255, .08); border-bottom-color: #d7b889; }
+    .track b { padding: 1px 6px; border: 1px solid rgba(255, 255, 255, .2); font: 600 10px var(--mono); }
 
-    main { padding: 14px 18px 24px; }
-    .board {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(235px, 1fr));
-      gap: 12px;
-      min-width: 1000px;
-    }
+    .summary-counts { display: flex; align-self: center; border: 1px solid rgba(255, 255, 255, .16); }
+    .stat { display: grid; justify-items: center; min-width: 47px; padding: 4px 8px; border-right: 1px solid rgba(255, 255, 255, .12); }
+    .stat:last-of-type { border-right: 0; }
+    .stat b { color: #fff; font: 600 12px var(--mono); }
+    .stat em { color: color-mix(in srgb, var(--accent-contrast) 58%, transparent); font: normal 9px var(--mono); text-transform: uppercase; }
+
+    .statusbar { display: flex; justify-content: flex-end; padding: 6px 18px; color: var(--muted); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); font: 10px var(--mono); }
+    .statusbar i { width: 6px; height: 6px; align-self: center; margin-right: 6px; background: var(--done); border-radius: 50%; }
+
+    main { min-width: 0; padding: 14px 18px 24px; }
     .scroll { overflow-x: auto; padding-bottom: 8px; }
-    .column {
-      min-height: 260px;
-      background: var(--surface);
-      border: 2px solid var(--ink);
-      box-shadow: 3px 3px 0 rgba(0, 0, 0, .26);
-    }
-    .column-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 11px;
-      border-bottom: 2px solid var(--ink);
-      font: 700 11px var(--mono);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-    }
-    .column[data-column="blocked"] .column-head { background: var(--blocked); color: var(--ink); }
-    .column[data-column="open"] .column-head { background: var(--open); color: var(--ink); }
-    .column[data-column="in-progress"] .column-head { background: var(--active); color: var(--ink); }
-    .column[data-column="done"] .column-head { background: var(--done); color: var(--ink); }
-    .cards { display: grid; gap: 9px; padding: 9px; }
-    .card { padding: 11px; background: var(--surface-raised); border: 1px solid var(--line); }
-    .card h2 { margin: 0 0 7px; font-size: 14px; line-height: 1.3; }
-    .meta { display: flex; flex-wrap: wrap; gap: 5px 9px; color: var(--muted); font: 10px var(--mono); }
-    .what { margin: 8px 0 0; color: color-mix(in srgb, var(--fg) 86%, transparent); }
-    .empty { padding: 20px 12px; color: var(--muted); text-align: center; }
-    .error { padding: 18px; border: 2px solid var(--blocked); background: var(--surface); }
-    footer { padding: 0 18px 18px; color: var(--muted); font: 10px var(--mono); }
+    .board { display: grid; grid-template-columns: repeat(4, minmax(260px, 1fr)); gap: 12px; min-width: 1100px; align-items: start; }
+    .column { min-height: 260px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(35, 48, 71, .1); }
+    .column-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 9px 11px; border-bottom: 1px solid var(--line); font: 700 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+    .column[data-column="blocked"] .column-head { border-top: 4px solid var(--blocked); background: var(--blocked-soft); }
+    .column[data-column="open"] .column-head { border-top: 4px solid var(--open); background: var(--open-soft); }
+    .column[data-column="in-progress"] .column-head { border-top: 4px solid var(--active); background: var(--active-soft); }
+    .column[data-column="done"] .column-head { border-top: 4px solid var(--done); background: var(--done-soft); }
+    .cards { display: grid; }
+    .empty { padding: 18px 12px; color: var(--muted); text-align: center; }
 
-    @media (max-width: 700px) {
-      header { align-items: flex-start; padding-inline: 12px; }
-      nav, main, footer { padding-inline: 12px; }
-      .board { min-width: 920px; }
-    }
+    .card { background: var(--surface-raised); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--line-strong); }
+    .card:last-child { border-bottom: 0; }
+    .card[data-column="blocked"] { box-shadow: inset 3px 0 0 var(--blocked); }
+    .card[data-column="open"] { box-shadow: inset 3px 0 0 var(--open); }
+    .card[data-column="in-progress"] { box-shadow: inset 3px 0 0 var(--active); }
+    .card[data-column="done"] { box-shadow: inset 3px 0 0 var(--done); }
+    .card-summary { width: 100%; display: grid; grid-template-columns: 1fr 16px; gap: 4px 10px; padding: 11px 12px 11px 14px; cursor: pointer; background: transparent; }
+    .card-summary:hover, .card.is-open > .card-summary { background: var(--surface-selected); }
+    .card.is-open > .card-summary { border-bottom: 1px solid var(--line); }
+    .ticket-id { color: var(--muted); font: 10px var(--mono); text-transform: uppercase; }
+    .ticket-title { grid-column: 1; font-weight: 700; line-height: 1.3; }
+    .chevron { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 15px; height: 15px; color: var(--muted); transition: transform 160ms var(--ease); }
+    .card.is-open .chevron { transform: rotate(90deg); }
+    .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; margin-top: 2px; color: var(--muted); font: 10px var(--mono); }
+    .flag { display: inline-flex; max-width: 100%; align-items: center; gap: 5px; overflow: hidden; padding: 2px 6px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .flag::before { content: ""; width: 6px; height: 6px; flex: 0 0 auto; background: var(--line-strong); }
+    .flag.blocked { color: #741f1d; background: var(--blocked-soft); border-color: #d9aaa0; }
+    .flag.blocked::before { background: var(--blocked); }
+    .flag.open { color: #6f3c18; background: var(--open-soft); border-color: #d3ae7f; }
+    .flag.open::before { background: var(--open); }
+    .flag.in-progress { color: #4d3922; background: var(--active-soft); border-color: #c2a77f; }
+    .flag.in-progress::before { background: var(--active); }
+    .flag.done { color: #304d2b; background: var(--done-soft); border-color: #a9b99a; }
+    .flag.done::before { background: var(--done); }
 
+    .detail { display: none; gap: 13px; padding: 13px 14px 16px; background: var(--surface); }
+    .card.is-open .detail { display: grid; }
+    .detail-section { display: grid; gap: 6px; }
+    .detail h3 { margin: 0; color: var(--muted); font: 700 10px var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+    .detail p { margin: 0; color: var(--fg); white-space: pre-line; }
+    .kv { display: grid; gap: 4px; color: var(--muted); font: 10px/1.45 var(--mono); }
+    .kv code { color: var(--fg); overflow-wrap: anywhere; }
+    .outline, .plain-list, .checks, .notes { display: grid; gap: 6px; margin: 0; padding: 0; }
+    .outline { padding-left: 20px; }
+    .outline li, .plain-list li { color: var(--fg); font-size: 12.5px; line-height: 1.45; }
+    .detail a { color: var(--accent); font-weight: 650; overflow-wrap: anywhere; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    .detail a:hover { text-decoration-thickness: 2px; }
+    .plain-list { list-style: none; }
+    .plain-list li { position: relative; padding-left: 14px; }
+    .plain-list li::before { position: absolute; left: 1px; content: "•"; color: var(--line-strong); }
+    .checks { list-style: none; }
+    .checks li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; color: var(--fg); font-size: 12.5px; line-height: 1.42; }
+    .check { width: 12px; height: 12px; margin-top: 2px; border: 1px solid var(--line-strong); background: var(--surface-raised); }
+    .checks li.done { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+    .checks li.done .check { border-color: var(--done); background: var(--done); }
+    .notes { list-style: none; }
+    .notes li { padding: 8px 9px; color: var(--fg); border: 1px solid var(--line); background: var(--surface-raised); font-size: 12px; line-height: 1.45; }
+
+    .error { padding: 18px; color: #741f1d; border: 1px solid var(--blocked); background: var(--blocked-soft); }
+    footer { padding: 9px 18px 16px; color: var(--muted); border-top: 1px solid var(--line); background: var(--surface); font: 10px var(--mono); }
+    footer code { color: var(--fg); }
+
+    @media (max-width: 900px) {
+      .topbar { grid-template-columns: 1fr auto; grid-template-rows: auto auto; height: auto; padding: 8px 12px 0; }
+      .brand { grid-column: 1; }
+      .summary-counts { grid-column: 2; grid-row: 1; }
+      .tracks { grid-column: 1 / -1; grid-row: 2; }
+      .track { min-height: 42px; }
+      main, footer, .statusbar { padding-inline: 12px; }
+    }
+    @media (max-width: 600px) {
+      .stat:nth-child(n+3) { display: none; }
+      .board { min-width: 1040px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="mark" aria-hidden="true">ISS</div>
-      <h1 id="project">Local Markdown issue board</h1>
-    </div>
-    <div class="live" id="live">Connecting…</div>
-  </header>
-  <nav id="tracks" aria-label="Issue tracks"></nav>
-  <main>
-    <div class="scroll">
-      <div class="board" id="board" aria-live="polite">
-        <section class="column" data-column="blocked"><div class="column-head">Blocked <span>0</span></div></section>
-        <section class="column" data-column="open"><div class="column-head">Open <span>0</span></div></section>
-        <section class="column" data-column="in-progress"><div class="column-head">In progress <span>0</span></div></section>
-        <section class="column" data-column="done"><div class="column-head">Done <span>0</span></div></section>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" id="mark" aria-hidden="true">LM</div>
+        <div class="brand-copy">
+          <strong id="project">Local Markdown</strong>
+          <span>Issue board</span>
+        </div>
       </div>
-    </div>
-  </main>
-  <footer>Markdown source of truth · refreshes every 3 seconds</footer>
+      <nav class="tracks" id="tracks" aria-label="Issue tracks"></nav>
+      <div class="summary-counts" aria-label="Board totals">
+        <div class="stat"><b id="count-total">0</b><em>total</em></div>
+        <div class="stat"><b id="count-open">0</b><em>open</em></div>
+        <div class="stat"><b id="count-active">0</b><em>active</em></div>
+        <div class="stat"><b id="count-done">0</b><em>done</em></div>
+      </div>
+    </header>
+    <div class="statusbar"><i aria-hidden="true"></i><span id="live">Connecting…</span></div>
+    <main>
+      <div class="scroll">
+        <div class="board" id="board" aria-live="polite"></div>
+      </div>
+    </main>
+    <footer>Markdown under <code>.scratch/</code> is the source of truth. Click a ticket to expand its plan, acceptance criteria, and notes. Auto-refreshes every 3 seconds.</footer>
+  </div>
 
   <script>
-    const state = { board: null, trackId: null };
+    const storage = typeof localStorage === "undefined" ? null : localStorage;
+    const state = {
+      board: null,
+      trackId: storage?.getItem("local-markdown-issue-board-track") || null,
+      openIds: new Set(),
+    };
     const project = document.querySelector("#project");
+    const mark = document.querySelector("#mark");
     const live = document.querySelector("#live");
     const tracks = document.querySelector("#tracks");
     const board = document.querySelector("#board");
@@ -158,53 +216,194 @@
       return node;
     }
 
-    function renderTracks() {
-      tracks.replaceChildren();
-      const all = element("button", "track", "All tracks");
-      all.type = "button";
-      all.setAttribute("aria-selected", String(state.trackId === null));
-      all.addEventListener("click", () => { state.trackId = null; render(); });
-      tracks.append(all);
-      for (const track of state.board.tracks) {
-        const button = element("button", "track", `${track.title} · ${track.issues.length}`);
-        button.type = "button";
-        button.setAttribute("aria-selected", String(state.trackId === track.id));
-        button.addEventListener("click", () => { state.trackId = track.id; render(); });
-        tracks.append(button);
-      }
+    function projectLabel(value) {
+      return String(value || "Local Markdown")
+        .replace(/[-_]+/g, " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
     }
 
-    function cardFor(issue) {
+    function projectInitials(value) {
+      return projectLabel(value).split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+    }
+
+    function shortId(value) {
+      return String(value || "").match(/^(\d+[a-z]?)/i)?.[1] || value;
+    }
+
+    function shortTitle(value) {
+      return String(value || "").replace(/^\d+[a-z]?\s*[\u2014\u2013-]\s*/i, "").trim();
+    }
+
+    function appendInlineMarkdown(node, value) {
+      const text = String(value || "");
+      const links = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+      let cursor = 0;
+      for (const match of text.matchAll(links)) {
+        node.append(document.createTextNode(text.slice(cursor, match.index)));
+        const href = match[2];
+        const safe = /^https?:\/\//i.test(href) || !/^[a-z][a-z0-9+.-]*:/i.test(href);
+        if (safe) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = match[1];
+          if (/^https?:\/\//i.test(href)) {
+            link.target = "_blank";
+            link.rel = "noreferrer noopener";
+          }
+          node.append(link);
+        } else {
+          node.append(document.createTextNode(match[0]));
+        }
+        cursor = match.index + match[0].length;
+      }
+      node.append(document.createTextNode(text.slice(cursor)));
+    }
+
+    function listSection(title, items, ordered = false) {
+      if (!items?.length) return null;
+      const section = element("section", "detail-section");
+      section.append(element("h3", "", title));
+      const list = element(ordered ? "ol" : "ul", ordered ? "outline" : "plain-list");
+      items.forEach((item) => {
+        const listItem = element("li");
+        appendInlineMarkdown(listItem, item);
+        list.append(listItem);
+      });
+      section.append(list);
+      return section;
+    }
+
+    function checklistSection(issue) {
+      if (!issue.checks?.length) return null;
+      const section = element("section", "detail-section");
+      section.append(element("h3", "", "Acceptance criteria"));
+      const list = element("ul", "checks");
+      issue.checks.forEach((check) => {
+        const item = element("li", check.done ? "done" : "");
+        item.append(element("span", "check"), element("span", "", check.text));
+        list.append(item);
+      });
+      section.append(list);
+      return section;
+    }
+
+    function notesSection(comments) {
+      if (!comments?.length) return null;
+      const section = element("section", "detail-section");
+      section.append(element("h3", "", "Recent notes"));
+      const list = element("ul", "notes");
+      comments.forEach((comment) => list.append(element("li", "", comment)));
+      section.append(list);
+      return section;
+    }
+
+    function cardFor(issue, trackId) {
+      const key = `${trackId}:${issue.id}`;
       const card = element("article", "card");
-      card.append(element("h2", "", issue.title));
-      const meta = element("div", "meta");
-      meta.append(element("span", "", issue.status));
-      if (issue.checkTotal) meta.append(element("span", "", `${issue.doneCount}/${issue.checkTotal} checks`));
-      if (issue.blockedBy) meta.append(element("span", "", `Blocked by ${issue.blockedBy}`));
-      card.append(meta);
-      if (issue.what) card.append(element("p", "what", issue.what));
+      card.dataset.column = issue.column;
+      card.dataset.issue = key;
+
+      const summary = element("button", "card-summary");
+      summary.type = "button";
+      summary.setAttribute("aria-expanded", "false");
+      summary.append(element("span", "ticket-id", shortId(issue.id)));
+      const chevron = document.createElement("svg");
+      chevron.className = "chevron";
+      chevron.setAttribute("viewBox", "0 0 16 16");
+      chevron.setAttribute("aria-hidden", "true");
+      const path = document.createElement("path");
+      path.setAttribute("d", "M6 3l5 5-5 5");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "1.6");
+      chevron.append(path);
+      summary.append(chevron, element("span", "ticket-title", shortTitle(issue.title)));
+      const meta = element("span", "meta");
+      meta.append(element("span", `flag ${issue.column}`, issue.status));
+      meta.append(element("span", "", issue.checkTotal ? `${issue.doneCount}/${issue.checkTotal} checks` : "No checklist"));
+      summary.append(meta);
+
+      const detail = element("div", "detail");
+      const what = element("section", "detail-section");
+      what.append(element("h3", "", "What to build"), element("p", "", issue.what || "No summary provided."));
+      detail.append(what);
+      const metadata = element("div", "kv");
+      metadata.append(
+        element("div", "", `Blocked by: ${issue.blockedBy || "None"}`),
+        element("div", "", `Updated: ${new Date(issue.mtime).toLocaleString()}`),
+      );
+      const pathLine = element("div");
+      pathLine.append(element("code", "", issue.path));
+      metadata.append(pathLine);
+      detail.append(metadata);
+      [
+        listSection("Implementation outline", issue.outline, true),
+        listSection("Required implementation references", issue.implementationReferences),
+        listSection("Scope boundaries", issue.scope),
+        checklistSection(issue),
+        listSection("Verification plan", issue.verification),
+        listSection("Agent notes", issue.agentNotes),
+        notesSection(issue.comments),
+      ].filter(Boolean).forEach((section) => detail.append(section));
+
+      summary.addEventListener("click", () => {
+        const open = !state.openIds.has(key);
+        if (open) state.openIds.add(key);
+        else state.openIds.delete(key);
+        card.classList.toggle("is-open", open);
+        summary.setAttribute("aria-expanded", String(open));
+      });
+      if (state.openIds.has(key)) {
+        card.classList.add("is-open");
+        summary.setAttribute("aria-expanded", "true");
+      }
+      card.append(summary, detail);
       return card;
+    }
+
+    function renderTracks() {
+      tracks.replaceChildren();
+      state.board.tracks.forEach((track) => {
+        const button = element("button", "track");
+        button.type = "button";
+        button.dataset.track = track.id;
+        button.setAttribute("aria-selected", String(state.trackId === track.id));
+        button.append(element("span", "", track.title), element("b", "", track.issues.length));
+        button.addEventListener("click", () => {
+          state.trackId = track.id;
+          storage?.setItem("local-markdown-issue-board-track", track.id);
+          render();
+        });
+        tracks.append(button);
+      });
+    }
+
+    function setCount(selector, value) {
+      const node = document.querySelector(selector);
+      if (node) node.textContent = String(value);
     }
 
     function render() {
       renderTracks();
-      const selected = state.trackId
-        ? state.board.tracks.filter((track) => track.id === state.trackId)
-        : state.board.tracks;
-      const issues = selected.flatMap((track) => track.issues);
+      const selected = state.board.tracks.find((track) => track.id === state.trackId);
+      const issues = selected?.issues || [];
       board.replaceChildren();
-      for (const column of state.board.columns) {
+      state.board.columns.forEach((column) => {
         const section = element("section", "column");
         section.dataset.column = column.id;
         const matching = issues.filter((issue) => issue.column === column.id);
         const head = element("div", "column-head");
         head.append(element("span", "", column.title), element("span", "", matching.length));
         const cards = element("div", "cards");
-        if (matching.length) matching.forEach((issue) => cards.append(cardFor(issue)));
+        if (matching.length) matching.forEach((issue) => cards.append(cardFor(issue, selected.id)));
         else cards.append(element("div", "empty", "No tickets"));
         section.append(head, cards);
         board.append(section);
-      }
+      });
+      setCount("#count-total", state.board.counts.total);
+      setCount("#count-open", state.board.counts.open);
+      setCount("#count-active", state.board.counts.inProgress);
+      setCount("#count-done", state.board.counts.done);
     }
 
     async function refresh() {
@@ -212,9 +411,13 @@
         const response = await fetch("/api/board", { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         state.board = await response.json();
-        if (state.trackId && !state.board.tracks.some((track) => track.id === state.trackId)) state.trackId = null;
-        project.textContent = `${state.board.projectName} · Issues`;
-        document.title = `${state.board.projectName} · Issues`;
+        if (!state.board.tracks.some((track) => track.id === state.trackId)) {
+          state.trackId = state.board.tracks[0]?.id ?? null;
+        }
+        const label = projectLabel(state.board.projectName);
+        project.textContent = label;
+        if (mark) mark.textContent = projectInitials(label);
+        document.title = `${label} Issue Board`;
         live.textContent = `Live · ${new Date(state.board.generatedAt).toLocaleTimeString()}`;
         render();
       } catch (error) {

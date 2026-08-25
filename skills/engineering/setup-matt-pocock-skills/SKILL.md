@@ -1,6 +1,6 @@
 ---
 name: setup-matt-pocock-skills
-description: "Use when configuring a repository before its first engineering-skill workflow or when changing its tracker, local Markdown issue board, triage vocabulary, or domain-doc layout."
+description: "Use when configuring a repository before its first engineering-skill workflow or when changing its tracker, local Markdown issue board, triage vocabulary, domain-doc layout, or implementation-reference policy."
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,10 @@ disable-model-invocation: true
 Scaffold the per-repo configuration that the engineering skills assume:
 
 - **Issue tracker**: where issues live (Local Markdown by default unless the user explicitly says otherwise)
-- **Issue board**: a live, read-only view of Local Markdown with dependency-frontier reconciliation
+- **Issue board**: a project-branded, live, read-only view of Local Markdown with normalized expandable tickets and dependency-frontier reconciliation
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Domain docs**: where `CONTEXT.md` and ADRs live, and the consumer rules for reading them
+- **Implementation references**: where proven-library research lives and how specs, tickets, implementation, and review consume it
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
 
@@ -26,6 +27,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `CONTEXT.md` and `CONTEXT-MAP.md` at the repo root
 - `docs/adr/` and any `src/*/docs/adr/` directories
 - `docs/agents/`: does this skill's prior output already exist?
+- `.research/` and any implementation-reference reports already linked from specs or tickets
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - `scripts/issue-board/`, package scripts named `issues:*`, and user services named `*-issue-board.service`
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
@@ -58,6 +60,8 @@ When Local Markdown is selected, the live issue board is part of the tracker, no
 
 There is no `Other` column. Unknown, deferred, held, cancelled, and `wontfix` statuses belong in `Blocked`. `in-review` remains in `In progress` until the ticket is genuinely done.
 
+When Local Markdown is selected, read and apply the full [`ISSUE-BOARD-CONTRACT.md`](./ISSUE-BOARD-CONTRACT.md). It defines the tabbed/collapsible interaction, normalized ticket mini-plan, project-identity adaptation, live checklist telemetry, and verification gate. The contract and its executable [`issue-board/`](./issue-board/) scaffold are one required tracker deliverable.
+
 **Section B: Triage label vocabulary.** Skip this section entirely if the `triage` skill isn't installed (exploration told you), since an uninstalled skill needs no labels.
 
 If it is installed, ask exactly one question:
@@ -75,8 +79,8 @@ Offer **multi-context** (a root `CONTEXT-MAP.md` pointing to per-context `CONTEX
 Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
-- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
-- For Local Markdown: the board name, unused port, main-checkout path, service name, review URL, and package-script changes
+- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/implementation-references.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
+- For Local Markdown: the board name, unused port, main-checkout path, service name, review URL, package-script changes, and the project sources/tokens that will make the board visually identifiable
 
 Let them edit before writing.
 
@@ -108,6 +112,10 @@ The block:
 ### Domain docs
 
 [one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
+
+### Implementation references
+
+Specs and implementation tickets use the binding reference pass in `docs/agents/implementation-references.md`.
 ```
 
 Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when `triage` is installed and Section B ran. When it isn't, both are omitted.
@@ -119,8 +127,9 @@ Then write the docs files using the seed templates in this skill folder as a sta
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
+- [implementation-references.md](./implementation-references.md): binding implementation-reference policy
 
-For Local Markdown, also copy the tested files from [`issue-board/`](./issue-board/) into `scripts/issue-board/`, preserving their tests. Adapt only project name, visual tokens, and favicon to the repository's established design system; preserve the parser, status mapping, API routes, three-second refresh, column names, and column order.
+For Local Markdown, also copy the tested files from [`issue-board/`](./issue-board/) into `scripts/issue-board/`, preserving their tests. Apply [`ISSUE-BOARD-CONTRACT.md`](./ISSUE-BOARD-CONTRACT.md) completely: adapt the neutral scaffold to the repository's established product identity while preserving its parser, normalized detail sections, tab/expansion behavior, status mapping, API routes, three-second refresh, column names, and column order.
 
 Add or merge these package scripts (create a minimal private `package.json` if the repo has none):
 
@@ -133,15 +142,17 @@ Add or merge these package scripts (create a minimal private `package.json` if t
 }
 ```
 
-Run `npm run issues:test`, then launch and verify `/health`, `/api/board`, and `/`. On Linux with user-level systemd, install and enable a persistent `<repo-slug>-issue-board.service` rooted at the main checkout. On a remote host, bind `0.0.0.0` and report its Tailscale/MagicDNS URL; never give the human a loopback-only review link. If user-level systemd is unavailable, document the one-shot `npm run issues:board` command instead.
+Run `npm run issues:test`, then complete the contract's verification gate against `/health`, `/api/board`, and `/`. On Linux with user-level systemd, install and enable a persistent `<repo-slug>-issue-board.service` rooted at the main checkout. On a remote host, bind `0.0.0.0` and report its Tailscale/MagicDNS URL; never give the human a loopback-only review link. If user-level systemd is unavailable, document the one-shot `npm run issues:board` command instead.
 
-Document frontier maintenance in both `AGENTS.md`/`CLAUDE.md` and `docs/agents/issue-tracker.md`: whenever a ticket starts, finishes, or blocks, update its status/checklist/comments and run `issues:reconcile` followed by `issues:reconcile:apply`. Human-tandem tickets never auto-promote.
+Document the contract's live progress protocol in both `AGENTS.md`/`CLAUDE.md` and `docs/agents/issue-tracker.md`: update each completed acceptance checkbox and append a dated comment before moving to the next criterion; non-trivial tickets must expose an intermediate checklist state. On start, finish, or block, update status/checklist/comments in the main checkout and run `issues:reconcile` followed by `issues:reconcile:apply`. Human-tandem tickets never auto-promote.
+
+Do not perform project-specific library research during setup. Install the policy and pointers now; `to-spec`, `to-tickets`, `triage`, and direct `implement` runs call the model-invoked `implementation-reference-pass` when concrete work exists.
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
 ### 5. Done
 
-Tell the user the setup is complete and which engineering skills will now read from these files. Mention they can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
+Tell the user the setup is complete and which engineering skills will now read from these files. Mention that feature planning now includes the automatic implementation-reference gate. They can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
 
 ## Maintained fork
 

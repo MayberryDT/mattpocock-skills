@@ -1,6 +1,6 @@
 ## What it does
 
-`implement` builds work that has already been decided. You point it at a [ticket](https://www.aihero.dev/ai-coding-dictionary/ticket), a [spec](https://www.aihero.dev/ai-coding-dictionary/spec), or the plan you just agreed in the conversation, and it writes the code, drives [tdd](https://aihero.dev/skills-tdd) at the seams, typechecks as it goes, runs [code-review](https://aihero.dev/skills-code-review) at the end, and commits to the current branch.
+`implement` builds work that has already been decided. You point it at a [ticket](https://www.aihero.dev/ai-coding-dictionary/ticket), a [spec](https://www.aihero.dev/ai-coding-dictionary/spec), or the plan you just agreed in the conversation. It preflights the binding implementation references, writes the code, drives [tdd](https://aihero.dev/skills-tdd) at the seams, typechecks as it goes, runs [code-review](https://aihero.dev/skills-code-review), updates the live ticket, and commits to the current branch.
 
 It never reopens the plan. There is no interview, no clarifying round, no proposal of a different approach. Whatever was settled upstream is the input, and the skill's whole job is to turn that into a commit. That is what separates it from typing "build this" at a fresh [agent](https://www.aihero.dev/ai-coding-dictionary/agent), which will happily redesign the work while it builds it.
 
@@ -30,13 +30,14 @@ If the tickets came from [to-tickets](https://aihero.dev/skills-to-tickets), the
 
 ## What one run does
 
-A run is five beats, in order:
+A run is six beats, in order:
 
-1. Read the ticket or spec and work out the seams.
-2. Drive [tdd](https://aihero.dev/skills-tdd) at the pre-agreed seams, one red-green slice at a time.
-3. Typecheck often, run single test files as it goes.
-4. Run the full test suite once, at the end.
-5. Run [code-review](https://aihero.dev/skills-code-review), then commit to the current branch.
+1. Read the ticket, spec, linked reference artifact, Reference mapping key, Reference profile, and all four source-linked ticket reference fields. The key, profile, and public sources must match the artifact row, and the expanded ticket must be actionable without using the artifact as an index.
+2. Run the deterministic artifact and complete-ticket validator, including exact URL identity when applicable.
+3. Confirm dependency versions and ownership boundaries, then state the evidence the run must produce.
+4. Drive [tdd](https://aihero.dev/skills-tdd) at the pre-agreed seams, including the explicit reference proof.
+5. Typecheck often, run focused tests as it goes, and keep Local Markdown progress current.
+6. Run the full test suite and [code-review](https://aihero.dev/skills-code-review), resolve every material finding, reconcile the board, then commit.
 
 One run covers one ticket. The tickets [to-tickets](https://aihero.dev/skills-to-tickets) produces are tracer-bullet vertical slices sized to fit a single fresh [context window](https://www.aihero.dev/ai-coding-dictionary/context-window), so the intended rhythm is: clear context, implement one ticket, commit, clear again. Each ticket is self-contained, which is what makes the previous ticket's context disposable.
 
@@ -48,9 +49,13 @@ The word "pre-agreed" is doing real work, and it is also the skill's weakest joi
 
 ## Common questions
 
-**It finished, but my ticket is still open and the acceptance criteria are still unchecked.**
+**What happens if the selected library does not work in this codebase?**
 
-Correct, and expected. `implement` has no completion step. It ends at the commit and never touches the work item, confirmed on GitHub Issues and on the local markdown tracker, so it is not a tracker integration problem. It also does not act on the findings `code-review` produced, and does not tick the `- [ ]` boxes on the originating issue. Close the ticket and reconcile the criteria yourself. This bites hardest on a dependency chain, because `to-tickets` defines the frontier as tickets whose blockers are all closed. If nothing gets closed, nothing ever becomes visibly unblocked.
+Implementation stops before substituting another package. The incompatibility is evidence that changes the shared plan, so the reference artifact and spec are amended and every affected ticket is updated first. That keeps one session from creating a private architecture the rest of the ticket chain cannot see.
+
+**What if a proof obligation needs a person or a target device the agent cannot access?**
+
+The ticket stays blocked or human-tandem. `Prove explicitly` can name human evidence, but it can never be `None` or silently deferred while the ticket is marked done. The result is recorded in the ticket before completion.
 
 **Can I point it at all my tickets at once, or run several in parallel?**
 
@@ -77,9 +82,11 @@ Probably the ticket is too big rather than the skill being misused. A run does c
 ## It's working if
 
 - The session opens by reading the ticket or spec and restating what it will build, rather than asking you what to build.
+- It opens the selected sources and names their ownership, do-not-copy boundaries, and proof obligations before editing code.
 - You can see an actual `/tdd` invocation in the trace, not just tests appearing in the diff.
 - Typechecks and single test files run repeatedly during the run, and the full suite runs once near the end.
 - The run reaches a commit on your current branch without you prompting it to carry on.
+- No material review finding or proof obligation remains open when it commits.
 - The diff is one ticket's worth of change: a vertical slice through every layer, not several tickets swept together.
 
 ## Where it fits
@@ -87,10 +94,10 @@ Probably the ticket is too big rather than the skill being misused. A run does c
 `implement` is the build step of the main chain, second from the end:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → implementation-reference-pass → to-spec → to-tickets → implement → code-review
 ```
 
-Its neighbours are [to-tickets](https://aihero.dev/skills-to-tickets), which produces the tickets it consumes and declares the blocking edges that decide their order; [tdd](https://aihero.dev/skills-tdd), which it drives internally at each seam; and [code-review](https://aihero.dev/skills-code-review), which it runs before committing. It sits downstream of the planning skills and trusts them. It does not re-validate the shape of what it was handed, so a badly-structured map or a horizontally-layered ticket gets built as written.
+Its neighbours are [to-tickets](https://aihero.dev/skills-to-tickets), which produces the tickets and propagates their references; [implementation-reference-pass](https://aihero.dev/skills-implementation-reference-pass), which it calls for small direct work with no planning artifact; [tdd](https://aihero.dev/skills-tdd), which it drives internally; and [code-review](https://aihero.dev/skills-code-review), which checks the finished diff. It trusts product decisions upstream but rechecks external compatibility before editing.
 
 That trust is why [wayfinder](https://aihero.dev/skills-wayfinder) merges onto the chain at [to-spec](https://aihero.dev/skills-to-spec) rather than looping its map straight into `implement`. Go straight to `implement` from a map only when the effort turned out genuinely small.
 
